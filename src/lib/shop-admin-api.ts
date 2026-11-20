@@ -57,6 +57,25 @@ async function apiFetchAdmin<T>(
   return res.json() as Promise<T>
 }
 
+/**
+ * True when the current portal session is a system admin acting as the owner
+ * ("Manage shop operations"): the backend puts the admin id into the `imp` claim.
+ * Read without verifying the signature: it only steers the UI (skip the owner's
+ * status pages); the backend checks the token on every call.
+ */
+export async function isAdminImpersonation(): Promise<boolean> {
+  const store = await cookies()
+  const token = store.get('shop_owner_token')?.value
+  const payloadPart = token?.split('.')[1]
+  if (!payloadPart) return false
+  try {
+    const payload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8')) as { imp?: unknown }
+    return payload.imp !== undefined && payload.imp !== null
+  } catch {
+    return false
+  }
+}
+
 export async function getMe(lang: string): Promise<ShopOwner> {
   return apiFetchAdmin<ShopOwner>('/me', lang)
 }

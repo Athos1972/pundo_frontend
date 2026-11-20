@@ -2667,7 +2667,11 @@ export interface paths {
         put?: never;
         /**
          * Impersonate Shop Owner
-         * @description Return a short-lived shop-owner JWT so an admin can act on behalf of a shop.
+         * @description Return a shop-owner JWT so an admin can act on behalf of a shop.
+         *
+         *     The token carries the ``imp`` claim, so it works even when the owner is pending,
+         *     rejected, inactive or suspended (otherwise /shop-owner/me answers 403 and the
+         *     admin lands on the shop-admin login page).
          */
         post: operations["impersonate_shop_owner_api_v1_admin_shops__shop_id__impersonate_post"];
         delete?: never;

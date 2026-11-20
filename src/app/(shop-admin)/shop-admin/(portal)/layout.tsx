@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getLangServer } from '@/lib/lang'
 import { tAdmin } from '@/lib/shop-admin-translations'
-import { getMe, getShopReviewSummary, getOwnershipReviewSummary } from '@/lib/shop-admin-api'
+import { getMe, getShopReviewSummary, getOwnershipReviewSummary, isAdminImpersonation } from '@/lib/shop-admin-api'
 import { AdminShell } from '@/components/shop-admin/AdminShell'
 
 /** Unseen reviews for the nav badge; any failure just means "no badge" (never breaks the page). */
@@ -34,8 +34,13 @@ export default async function ShopAdminLayout({ children }: { children: React.Re
   let redirectTo: string | null = null
   try {
     const me = await getMe(lang)
-    // Approved owners get the full shell; pre_signup/pending/rejected stay on their info page
-    if (me.status === 'pre_signup') redirectTo = '/shop-admin/onboarding'
+    // Approved owners get the full shell; pre_signup/pending/rejected stay on their info page.
+    // A system admin acting as the owner ("Manage shop operations") always gets the shell.
+    if (await isAdminImpersonation()) {
+      ownerName = me.name
+      reviewsNewCount = await loadNewReviewCount(lang)
+      unverifiedOffersCount = await loadUnverifiedOffersCount(lang)
+    } else if (me.status === 'pre_signup') redirectTo = '/shop-admin/onboarding'
     else if (me.status === 'pending') redirectTo = '/shop-admin/pending-approval'
     else if (me.status === 'rejected') redirectTo = '/shop-admin/login'
     else {

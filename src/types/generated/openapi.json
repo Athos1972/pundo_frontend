@@ -44002,7 +44002,7 @@
   },
   "/api/v1/admin/shops/{shop_id}/impersonate": {
    "post": {
-    "description": "Return a short-lived shop-owner JWT so an admin can act on behalf of a shop.",
+    "description": "Return a shop-owner JWT so an admin can act on behalf of a shop.\n\nThe token carries the ``imp`` claim, so it works even when the owner is pending,\nrejected, inactive or suspended (otherwise /shop-owner/me answers 403 and the\nadmin lands on the shop-admin login page).",
     "operationId": "impersonate_shop_owner_api_v1_admin_shops__shop_id__impersonate_post",
     "parameters": [
      {

@@ -145,3 +145,24 @@ describe('shop-admin server API client', () => {
     await expect(api.getWebsiteStatus()).resolves.toBeNull()
   })
 })
+
+describe('isAdminImpersonation', () => {
+  const jwt = (payload: object) =>
+    `h.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.sig`
+
+  it('is true for a token with the admin `imp` claim', async () => {
+    cookieValues.shop_owner_token = jwt({ sub: '7', status: 'rejected', imp: 3 })
+    await expect(api.isAdminImpersonation()).resolves.toBe(true)
+  })
+
+  it('is false for a normal owner token, a missing cookie or garbage', async () => {
+    cookieValues.shop_owner_token = jwt({ sub: '7', status: 'approved' })
+    await expect(api.isAdminImpersonation()).resolves.toBe(false)
+    delete cookieValues.shop_owner_token
+    await expect(api.isAdminImpersonation()).resolves.toBe(false)
+    cookieValues.shop_owner_token = 'not-a-jwt'
+    await expect(api.isAdminImpersonation()).resolves.toBe(false)
+    cookieValues.shop_owner_token = 'a.%%%.c'
+    await expect(api.isAdminImpersonation()).resolves.toBe(false)
+  })
+})

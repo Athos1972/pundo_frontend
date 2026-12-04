@@ -492,6 +492,19 @@ describe('edit pages: 404 when the record cannot be loaded, otherwise hand the r
     expect(stubProps(stubName)[prop]).toMatchObject({ id: 5 })
   })
 
+  it('shop-owner edit pages prev/next in list order and leads back to the same list page', async () => {
+    const { default: Page } = await import(`${A}/shop-owners/[id]/edit/page`)
+    vi.mocked(api.getShopOwner).mockResolvedValue({ id: 50, name: 'N' } as never)
+    vi.mocked(api.getShopOwners).mockResolvedValue({ items: [{ id: 60 }, { id: 50 }, { id: 40 }], total: 30, limit: 3, offset: 20 } as never)
+    await show(Page, { ...par({ id: '50' }), ...sp({ pos: '21', status: 'pending' }) })
+    expect(api.getShopOwners).toHaveBeenCalledWith({ q: undefined, status: 'pending', limit: 3, offset: 20 })
+    expect(screen.getByText(tr.owner_nav_prev).closest('a')).toHaveAttribute('href', '/admin/shop-owners/60/edit?pos=20&status=pending')
+    expect(screen.getByText(tr.owner_nav_next).closest('a')).toHaveAttribute('href', '/admin/shop-owners/40/edit?pos=22&status=pending')
+    expect(screen.getByText(tr.owner_back_to_list).closest('a')).toHaveAttribute('href', '/admin/shop-owners?page=2&status=pending')
+    expect(screen.getByTestId('owner-nav-position')).toHaveTextContent('22 of 30')
+    expect(stubProps('ShopOwnerEditForm').backHref).toBe('/admin/shop-owners?page=2&status=pending')
+  })
+
   it('shop edit sorts shop types by (localized) name for the form', async () => {
     vi.mocked(api.getShop).mockResolvedValue({ id: 1, slug: 's', names: { en: 'S' } } as never)
     vi.mocked(api.getAllShopTypes).mockResolvedValue([

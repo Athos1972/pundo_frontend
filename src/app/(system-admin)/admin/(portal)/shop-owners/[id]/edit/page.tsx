@@ -24,7 +24,7 @@ interface PageProps {
 
 export default async function EditShopOwnerPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  const ctx = parseListContext(await searchParams, ['q', 'status'])
+  const ctx = parseListContext((await searchParams) ?? {}, ['q', 'status'])
   const lang = await getLangServer()
   const tr = tSysAdmin(lang)
   const owner = await getShopOwner(Number(id)).catch(() => null)

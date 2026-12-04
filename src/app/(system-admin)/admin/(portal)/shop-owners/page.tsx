@@ -3,8 +3,9 @@ import { tSysAdmin } from '@/lib/system-admin-translations'
 import { getShopOwners } from '@/lib/system-admin-api'
 import { EntityTable } from '@/components/system-admin/EntityTable'
 import type { Column } from '@/components/system-admin/EntityTable'
+import { SHOP_OWNERS_LIST_LIMIT } from '@/lib/system-admin-list-nav'
 
-const LIMIT = 20
+const LIMIT = SHOP_OWNERS_LIST_LIMIT
 
 interface PageProps {
   searchParams: Promise<{ page?: string; q?: string; status?: string }>
@@ -105,6 +106,8 @@ export default async function ShopOwnersPage({ searchParams }: PageProps) {
         limit={LIMIT}
         baseHref="/admin/shop-owners"
         searchQ={q || undefined}
+        extraParams={{ status }}
+        editContext={{ q, status }}
       />
     </div>
   )

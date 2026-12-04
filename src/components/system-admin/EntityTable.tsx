@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
 import { showToast } from './Toast'
+import { buildDetailHref } from '@/lib/system-admin-list-nav'
 
 export interface Column {
   key: string
@@ -58,6 +59,11 @@ interface EntityTableProps {
   searchQ?: string
   /** Additional query params to preserve in pagination links (e.g. active filters) */
   extraParams?: Record<string, string>
+  /**
+   * When set, edit links carry the list context (`pos` + these filters) so the detail
+   * page can page prev/next and lead back to the same list page.
+   */
+  editContext?: Record<string, string>
 }
 
 function resolveTemplate(template: string, id: number): string {
@@ -109,6 +115,7 @@ export function EntityTable({
   baseHref,
   searchQ,
   extraParams,
+  editContext,
 }: EntityTableProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -182,7 +189,7 @@ export function EntityTable({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {rows.map((row, rowIndex) => (
                 <tr key={row.id} className="border-b border-gray-100 last:border-0 hover:bg-gray-50">
                   {columns.map((col, i) => (
                     <td key={`${col.key}-${i}`} className="px-4 py-3 text-gray-700">
@@ -194,7 +201,9 @@ export function EntityTable({
                       <div className="flex items-center gap-2">
                         {editHref && (
                           <Link
-                            href={resolveTemplate(editHref, row.id)}
+                            href={editContext
+                              ? buildDetailHref(editHref, row.id, (page - 1) * limit + rowIndex, editContext)
+                              : resolveTemplate(editHref, row.id)}
                             className="text-xs font-medium text-slate-600 hover:text-slate-900 underline-offset-2 hover:underline"
                           >
                             {editLabel}

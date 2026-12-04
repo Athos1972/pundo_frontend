@@ -10,9 +10,11 @@ import { showToast } from '@/components/system-admin/Toast'
 interface Props {
   owner: SysAdminShopOwner
   tr: SysAdminTranslations
+  /** list page incl. page number and filters the admin came from */
+  backHref?: string
 }
 
-export function ShopOwnerEditForm({ owner, tr }: Props) {
+export function ShopOwnerEditForm({ owner, tr, backHref = '/admin/shop-owners' }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [status, setStatus] = useState(owner.status)
@@ -132,7 +134,7 @@ export function ShopOwnerEditForm({ owner, tr }: Props) {
         )}
         <button
           type="button"
-          onClick={() => router.push('/admin/shop-owners')}
+          onClick={() => router.push(backHref)}
           disabled={isPending}
           className="px-5 py-2 border border-gray-300 text-sm font-medium text-gray-700
             rounded-lg hover:bg-gray-50 transition-colors"

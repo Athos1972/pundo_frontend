@@ -56,3 +56,24 @@ describe('submitOnboarding sendet die Wizard-Sprache', () => {
     expect(body.lang).toBe('de')
   })
 })
+
+describe('submitOnboarding sendet die Kampagnen-Quelle (pundo.cy/rockfm)', () => {
+  async function bodyFor(signupSource: string | undefined) {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({ shop_id: 1 }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const payload = {
+      providerType: 'handwerker', domainSlugs: [], specialtySlugs: [],
+      location: { lat: 1, lng: 2, address: 'x', isB2cStorefront: false }, contact: {}, shopName: 'Test Shop',
+      credentials: { email: 'a@b.cy', password: 'passwort123' }, lang: 'de', signupSource,
+    } as unknown as OnboardingSubmitPayload
+    await submitOnboarding(payload).catch(() => undefined)
+    return JSON.parse(fetchMock.mock.calls[0][1].body as string) as Record<string, unknown>
+  }
+  it('signup_source normalisiert im Body', async () => {
+    expect((await bodyFor('RockFM')).signup_source).toBe('rockfm')
+  })
+  it('ohne oder mit ungültiger Quelle kein Feld', async () => {
+    expect(await bodyFor(undefined)).not.toHaveProperty('signup_source')
+    expect(await bodyFor('<x>')).not.toHaveProperty('signup_source')
+  })
+})

@@ -571,6 +571,8 @@ export interface OnboardingDraft {
   otherOfferText?: string
   /** F5980 AC1: explicit, never pre-checked consent to the catalogue onboarding (optional, old drafts = false). */
   catalogConsent?: boolean
+  /** Kampagnen-Zuordnung (utm_source der Landingpage, z. B. 'rockfm'); überlebt den OAuth-Umweg. */
+  signupSource?: string
 }
 
 export interface OnboardingSubmitPayload {
@@ -591,6 +593,8 @@ export interface OnboardingSubmitPayload {
   catalogConsentLang?: string
   /** UI language of the wizard; selects the language of the verification and follow-up mails. */
   lang?: string
+  /** Kampagnen-Zuordnung (z. B. 'rockfm'); ungültige Werte werden nicht gesendet. */
+  signupSource?: string
 }
 
 export interface OnboardingSubmitResponse {

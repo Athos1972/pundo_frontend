@@ -11,6 +11,7 @@ import {
 } from '@/lib/onboarding/draftStorage'
 import { matchExistingShops, submitOnboarding, uploadOnboardingPhoto } from '@/lib/onboarding/onboardingApi'
 import { trackCompleteRegistrationOnce } from '@/lib/meta-pixel'
+import { normalizeSignupSource, SIGNUP_SOURCE_PARAM } from '@/lib/onboarding/signupSource'
 import { tShopAdminClaim } from '@/lib/i18n/shop-admin-claim'
 import type {
   ClaimCandidate, OnboardingProviderType, OnboardingContact, OnboardingLocation, OnboardingDraft,
@@ -49,6 +50,8 @@ export function OnboardingWizard({ lang }: OnboardingWizardProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const resumeOAuth = searchParams.get('resume') === 'oauth'
+  // Kampagnen-Zuordnung (pundo.cy/rockfm → for-shops → ?src=rockfm); wird mit dem Entwurf gespeichert
+  const signupSourceParam = normalizeSignupSource(searchParams.get(SIGNUP_SOURCE_PARAM))
 
   const [step, setStep] = useState(0)
   const [draft, setDraft] = useState<Omit<OnboardingDraft, 'version' | 'expiresAt'>>(EMPTY_DRAFT)
@@ -99,6 +102,7 @@ export function OnboardingWizard({ lang }: OnboardingWizardProps) {
           catalogConsent: saved.catalogConsent === true,
           catalogConsentLang: lang,
           lang,
+          signupSource: saved.signupSource,
         })
         clearDraft()
         trackCompleteRegistrationOnce(resumed.shop_id)
@@ -121,6 +125,7 @@ export function OnboardingWizard({ lang }: OnboardingWizardProps) {
       contact: saved.contact,
       shopName: saved.shopName ?? '',
       catalogConsent: saved.catalogConsent === true,
+      signupSource: saved.signupSource ?? signupSourceParam,
     })
     setShowDraftBanner(false)
     // Resume at the furthest completed step
@@ -137,6 +142,7 @@ export function OnboardingWizard({ lang }: OnboardingWizardProps) {
 
   function persistDraft(updates: Partial<typeof draft>) {
     const next = { ...draft, ...updates }
+    if (!next.signupSource && signupSourceParam) next.signupSource = signupSourceParam
     setDraft(next)
     saveDraft(next)
     return next
@@ -221,6 +227,7 @@ export function OnboardingWizard({ lang }: OnboardingWizardProps) {
           catalogConsent: draft.catalogConsent === true,
           catalogConsentLang: lang,
           lang,
+          signupSource: draft.signupSource ?? signupSourceParam,
         })
         if (photoFile) {
           try { await uploadOnboardingPhoto(photoFile) } catch { /* non-fatal */ }
@@ -279,6 +286,7 @@ export function OnboardingWizard({ lang }: OnboardingWizardProps) {
           catalogConsent: draft.catalogConsent === true,
           catalogConsentLang: lang,
           lang,
+          signupSource: draft.signupSource ?? signupSourceParam,
         })
         if (photoFile) {
           try { await uploadOnboardingPhoto(photoFile) } catch { /* non-fatal */ }

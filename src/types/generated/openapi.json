@@ -15224,6 +15224,17 @@
       "title": "Shop Name",
       "type": "string"
      },
+     "signup_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signup Source"
+     },
      "specialty_slugs": {
       "default": [],
       "items": {

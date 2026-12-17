@@ -11243,6 +11243,8 @@ export interface components {
             provider_type: string;
             /** Shop Name */
             shop_name: string;
+            /** Signup Source */
+            signup_source?: string | null;
             /**
              * Specialty Slugs
              * @default []

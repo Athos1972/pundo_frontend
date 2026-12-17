@@ -6,6 +6,7 @@ import { OTHER_DOMAIN_SLUG, OTHER_OFFER_MAX_LENGTH } from '@/lib/onboarding/doma
 import { CATALOG_CONSENT_TEXT_VERSION } from '@/lib/onboarding/catalogConsent'
 import { LANGS, DEFAULT_LANG } from '@/lib/lang'
 import type { Lang } from '@/lib/lang'
+import { normalizeSignupSource } from '@/lib/onboarding/signupSource'
 
 /**
  * Language for the verification and follow-up mails: the wizard language wins (what the user actually saw),
@@ -36,6 +37,8 @@ export async function submitOnboarding(payload: OnboardingSubmitPayload): Promis
 
   // F5980 AC1: consent is only meaningful with a website (the import source); never sent otherwise.
   const sendConsent = payload.catalogConsent === true && !!payload.contact.website
+
+  const signupSource = normalizeSignupSource(payload.signupSource)
 
   const backendPayload = {
     provider_type: payload.providerType,
@@ -71,6 +74,7 @@ export async function submitOnboarding(payload: OnboardingSubmitPayload): Promis
           },
         }
       : {}),
+    ...(signupSource ? { signup_source: signupSource } : {}),
     // B6220-003: backend verifies the captcha for the email path only (Google path: none)
     ...(emailCreds && payload.turnstileToken ? { turnstile_token: payload.turnstileToken } : {}),
   }

@@ -8,6 +8,7 @@ import { localePath } from '@/lib/routing'
 
 import { ForShopsHeroVisual } from './ForShopsHeroVisual'
 import { ForShopsFaqGrid } from './ForShopsFaqGrid'
+import { RegisterCtaLink } from './RegisterCtaLink'
 import { buildFAQSchema, safeJson } from '@/lib/structured-data'
 import { tSeo } from '@/lib/translations'
 import { buildStaticPageMetadata } from '@/lib/seo/static-page-metadata'
@@ -96,12 +97,11 @@ export default async function ForShopsPage({ params }: Props) {
 
               {/* CTAs */}
               <div className="flex flex-wrap gap-3 mb-7">
-                <Link
-                  href="/shop-admin/register"
+                <RegisterCtaLink
                   className="inline-block bg-accent text-surface font-semibold px-6 py-3 rounded-xl hover:bg-accent-dark transition-colors"
                 >
                   {content.cta_label}
-                </Link>
+                </RegisterCtaLink>
                 <a
                   href="#how-it-works"
                   className="inline-block border border-border text-text font-semibold px-6 py-3 rounded-xl hover:bg-surface-alt transition-colors"
@@ -401,12 +401,11 @@ export default async function ForShopsPage({ params }: Props) {
                 {content.final_cta_body}
               </p>
               <div className="flex flex-wrap justify-center gap-4 mb-5">
-                <Link
-                  href="/shop-admin/register"
+                <RegisterCtaLink
                   className="inline-block bg-accent text-surface font-semibold px-8 py-3 rounded-xl hover:bg-accent-dark transition-colors"
                 >
                   {content.final_cta_primary}
-                </Link>
+                </RegisterCtaLink>
                 <Link
                   href={localePath(lang, '/contact')}
                   className="inline-block border border-surface/30 text-surface font-semibold px-8 py-3 rounded-xl hover:bg-surface/10 transition-colors"

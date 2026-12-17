@@ -16,9 +16,11 @@
 //      befüllt um unterschiedliche Analytics-Hosts zu erlauben.
 // =============================================================================
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, type NextFetchEvent } from 'next/server'
 import { getBrandConfig } from '@/config/brands'
 import { LANGS, DEFAULT_LANG, type Lang } from '@/lib/lang'
+import { getClientIp } from '@/lib/proxy/client-ip'
+import { buildVanityPageviewRequest, matchVanityCampaign, vanityRedirectPath } from '@/lib/vanity-campaigns'
 
 // ---- i18n routing constants -----------------------------------------------
 const LANG_SET = new Set<string>(LANGS)
@@ -128,8 +130,13 @@ const buildCsp = (nonce: string, analyticsHost?: string, metaPixelEnabled = fals
   return directives.join('; ')
 }
 
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest, event?: NextFetchEvent) {
   const { pathname } = request.nextUrl
+
+  // ---- Job V: Vanity-URLs für Offline-Kampagnen (pundo.cy/rockfm) ---------
+  // Vor dem i18n-Routing, sonst würde /rockfm zu /en/rockfm (404).
+  const vanitySlug = matchVanityCampaign(pathname)
+  if (vanitySlug) return vanityRedirect(request, vanitySlug, event)
 
   // ---- Job 0: i18n Routing (F6300) --------------------------------------
   // Redirect bare paths to /{lang}/path. Paths under admin/auth/account/api
@@ -235,6 +242,36 @@ export function proxy(request: NextRequest) {
     response.headers.set('Cache-Control', SEO_CACHE)
   }
 
+  return response
+}
+
+// Temporär (307) und nicht cachebar: Ziel hängt von Sprache ab und soll sich
+// später ändern lassen. Gezählt wird serverseitig in Plausible (Pageview auf
+// /<kürzel>) und als Logzeile ohne personenbezogene Daten.
+function vanityRedirect(request: NextRequest, slug: string, event?: NextFetchEvent): NextResponse {
+  const lang = detectLang(request)
+  const response = NextResponse.redirect(new URL(vanityRedirectPath(slug, lang), request.url), 307)
+  response.headers.set('Vary', 'Accept-Language, Cookie')
+  response.headers.set('Cache-Control', 'no-store')
+  setSecurityHeaders(response.headers)
+
+  const brand = getBrandConfig(request.headers.get('host') ?? '')
+  const pageview = buildVanityPageviewRequest({
+    slug,
+    host: request.headers.get('host') ?? '',
+    plausibleHost: brand.analytics.plausibleHost,
+    plausibleDomain: brand.analytics.plausibleDomain,
+    userAgent: request.headers.get('user-agent'),
+    clientIp: getClientIp(request.headers),
+  })
+  console.info(`[vanity] ${slug} lang=${lang} counted=${pageview ? 'plausible' : 'log-only'}`)
+  if (pageview && event) {
+    event.waitUntil(
+      fetch(pageview.url, { ...pageview.init, signal: AbortSignal.timeout(3000) })
+        .then((r) => { if (!r.ok) console.warn(`[vanity] plausible ${r.status}`) })
+        .catch((e: unknown) => console.warn(`[vanity] plausible failed: ${(e as Error).message}`)),
+    )
+  }
   return response
 }
 

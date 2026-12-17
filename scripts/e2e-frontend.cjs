@@ -30,6 +30,7 @@
  * ein `next dev` auf, bricht assertFrontendFresh() ab; `E2E_FRONTEND_MODE=dev` ist verboten.
  */
 const { execFileSync, spawn } = require('node:child_process')
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -151,6 +152,22 @@ function listenerChain(port) {
   return chain
 }
 
+function slotListenerPath(env) {
+  if (!/^[1-5]$/.test(env.PUNDO_SLOT ?? '') || !env.PUNDO_SLOT_TOKEN || !env.E2E_STATE_DIR) return null
+  const lease = createHash('sha256').update(env.PUNDO_SLOT_TOKEN).digest('hex')
+  return path.join(env.E2E_STATE_DIR, `frontend-listener-${lease}.json`)
+}
+
+function slotListener(port, env) {
+  const marker = slotListenerPath(env)
+  if (!marker) return []
+  let recorded
+  try { recorded = JSON.parse(fs.readFileSync(marker, 'utf8')) } catch { return [] }
+  const listening = sh('lsof', ['-ti', `TCP:${port}`, '-sTCP:LISTEN']).split('\n')
+  if (recorded?.port !== String(port) || !listening.includes(String(recorded.pid))) return []
+  return [{ pid: recorded.pid, command: 'node scripts/e2e-frontend.cjs start', startedMs: recorded.startedMs }]
+}
+
 /**
  * @typedef {{ pid: number, command: string, startedMs: number }} ProcInfo
  */
@@ -186,7 +203,10 @@ function assertFrontendFresh({
   repoRoot = REPO_ROOT, port = process.env.E2E_FRONTEND_PORT ?? '3500',
   backendUrl, head, env = process.env, chain, log = console.log,
 } = {}) {
-  const procs = chain ?? listenerChain(port)
+  // The slot owns its server and can verify the exact listener from the
+  // launch record even when the OS restricts access to the process table.
+  const owned = chain ? [] : slotListener(port, env)
+  const procs = chain ?? (owned.length ? owned : listenerChain(port))
   if (procs.length === 0) {
     throw new Error(`[E2E Frontend] Auf Port ${port} laeuft kein Frontend. Playwright startet es per webServer `
       + '(node scripts/e2e-frontend.cjs start); bei eigener Config das Frontend vorher starten.')
@@ -401,6 +421,7 @@ function start() {
   const backend = resolvedBackendUrl()
   if (backend.includes(':8000')) throw new Error('[E2E Frontend] BACKEND_URL zeigt auf Port 8000 (Produktion).')
   let child
+  let marker
   if (process.env.E2E_FRONTEND_MODE === 'dev') {
     console.log('[E2E Frontend] E2E_FRONTEND_MODE=dev - starte npm run dev:test')
     child = spawn('npm', ['run', 'dev:test'], { cwd: REPO_ROOT, stdio: 'inherit' })
@@ -417,9 +438,22 @@ function start() {
     child = spawn('node', [path.join(REPO_ROOT, distRel(), 'standalone/server.js')], {
       cwd: REPO_ROOT, stdio: 'inherit', env,
     })
+    marker = slotListenerPath(env)
+    if (marker && child.pid) {
+      try {
+        fs.mkdirSync(path.dirname(marker), { recursive: true, mode: 0o700 })
+        fs.writeFileSync(marker, JSON.stringify({ pid: child.pid, port, startedMs: Date.now() }), { mode: 0o600 })
+      } catch (error) {
+        child.kill()
+        throw error
+      }
+    }
   }
   for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => child.kill(sig))
-  child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)))
+  child.on('exit', (code, signal) => {
+    if (marker) fs.rmSync(marker, { force: true })
+    process.exit(code ?? (signal ? 1 : 0))
+  })
 }
 
 module.exports = {

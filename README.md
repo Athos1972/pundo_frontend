@@ -20,7 +20,7 @@ Gebaut mit **Next.js 16 App Router**, **React 19**, **Tailwind CSS v4** und **Le
 
 ## Voraussetzungen
 
-- Node.js ≥ 20 (das Docker-Image und Produktion laufen auf Node 24)
+- Node.js 24 ab 24.24.0 (wie in CI und Docker)
 - Ein laufendes Pundo-Backend (API) — Standard: `http://localhost:8500` (Test-Backend)
 
 ---

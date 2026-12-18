@@ -5296,6 +5296,17 @@
       ],
       "title": "Shop Id"
      },
+     "signup_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Signup Source"
+     },
      "status": {
       "title": "Status",
       "type": "string"
@@ -6252,6 +6263,31 @@
      }
     },
     "title": "AdminShopUpdate",
+    "type": "object"
+   },
+   "AdminSignupSourceCount": {
+    "description": "F7800: one campaign source with its number of shop-owner registrations (None = direct).",
+    "properties": {
+     "count": {
+      "title": "Count",
+      "type": "integer"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "count"
+    ],
+    "title": "AdminSignupSourceCount",
     "type": "object"
    },
    "AdminUnmoderatedPhotoOut": {
@@ -42486,6 +42522,57 @@
      },
      {
       "in": "query",
+      "name": "signup_source",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 40,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Signup Source"
+      }
+     },
+     {
+      "in": "query",
+      "name": "registered_from",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Registered From"
+      }
+     },
+     {
+      "in": "query",
+      "name": "registered_to",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "date",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Registered To"
+      }
+     },
+     {
+      "in": "query",
       "name": "limit",
       "required": false,
       "schema": {
@@ -42563,6 +42650,76 @@
      }
     },
     "summary": "List Shop Owners",
+    "tags": [
+     "admin"
+    ]
+   }
+  },
+  "/api/v1/admin/shop-owners/signup-sources": {
+   "get": {
+    "description": "F7800: every campaign source with its registration count, most frequent first (None = direct).",
+    "operationId": "list_signup_sources_api_v1_admin_shop_owners_signup_sources_get",
+    "parameters": [
+     {
+      "in": "header",
+      "name": "authorization",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "in": "cookie",
+      "name": "admin_token",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Admin Token"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AdminSignupSourceCount"
+         },
+         "title": "Response List Signup Sources Api V1 Admin Shop Owners Signup Sources Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "List Signup Sources",
     "tags": [
      "admin"
     ]

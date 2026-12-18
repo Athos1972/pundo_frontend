@@ -2439,6 +2439,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/shop-owners/signup-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Signup Sources
+         * @description F7800: every campaign source with its registration count, most frequent first (None = direct).
+         */
+        get: operations["list_signup_sources_api_v1_admin_shop_owners_signup_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/shop-owners/{owner_id}": {
         parameters: {
             query?: never;
@@ -7999,6 +8019,8 @@ export interface components {
             open_claim_request_id?: number | null;
             /** Shop Id */
             shop_id?: number | null;
+            /** Signup Source */
+            signup_source?: string | null;
             /** Status */
             status: string;
             /** Suspended At */
@@ -8237,6 +8259,16 @@ export interface components {
             website_url?: string | null;
             /** Whatsapp Number */
             whatsapp_number?: string | null;
+        };
+        /**
+         * AdminSignupSourceCount
+         * @description F7800: one campaign source with its number of shop-owner registrations (None = direct).
+         */
+        AdminSignupSourceCount: {
+            /** Count */
+            count: number;
+            /** Source */
+            source?: string | null;
         };
         /**
          * AdminUnmoderatedPhotoOut
@@ -21783,6 +21815,9 @@ export interface operations {
             query?: {
                 q?: string | null;
                 status?: string | null;
+                signup_source?: string | null;
+                registered_from?: string | null;
+                registered_to?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -21803,6 +21838,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedResponse_AdminShopOwnerResponse_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_signup_sources_api_v1_admin_shop_owners_signup_sources_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                admin_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSignupSourceCount"][];
                 };
             };
             /** @description Validation Error */

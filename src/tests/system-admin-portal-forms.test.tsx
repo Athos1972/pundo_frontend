@@ -119,6 +119,15 @@ describe('ShopOwnerEditForm', () => {
     expect(screen.getByText('o@x.io')).toBeTruthy()
   })
 
+  it('F7800: shows the campaign source (or "direct") and the registration day in Cyprus time', () => {
+    const { unmount } = render(<ShopOwnerEditForm owner={{ ...owner('pending'), signup_source: 'rockfm', created_at: '2026-12-16T22:30:00Z' }} tr={tr} />)
+    expect(screen.getByTestId('owner-signup-source')).toHaveTextContent('rockfm')
+    expect(screen.getByText('2026-12-17')).toBeTruthy()
+    unmount()
+    render(<ShopOwnerEditForm owner={owner('pending')} tr={tr} />)
+    expect(screen.getByTestId('owner-signup-source')).toHaveTextContent(tr.owner_source_direct)
+  })
+
   it('approved owner can only be rejected, rejected only approved', () => {
     const { unmount } = render(<ShopOwnerEditForm owner={owner('approved')} tr={tr} />)
     expect(screen.queryByRole('button', { name: tr.approve })).toBeNull()

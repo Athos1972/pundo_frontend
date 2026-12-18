@@ -44,6 +44,7 @@ import type {
   SysAdminClaimDetail,
   SysAdminMatchingCheck,
   SysAdminShopOwnerOverview,
+  SysAdminSignupSourceCount,
 } from '@/types/system-admin'
 
 // Keep deprecated aliases available in this file so existing callers still compile
@@ -171,9 +172,27 @@ export async function getShopType(id: number): Promise<SysAdminShopType> {
 
 // ─── Shop Owners ───────────────────────────────────────────────────────────────
 export async function getShopOwners(
-  params: { q?: string; status?: string; limit?: number; offset?: number } = {},
+  params: {
+    q?: string
+    status?: string
+    /** F7800: campaign source, or SIGNUP_SOURCE_DIRECT for registrations without one */
+    signup_source?: string
+    /** F7800: YYYY-MM-DD, calendar days in Cyprus, both inclusive */
+    registered_from?: string
+    registered_to?: string
+    limit?: number
+    offset?: number
+  } = {},
 ): Promise<PaginatedResponse<SysAdminShopOwner>> {
   return apiFetch<PaginatedResponse<SysAdminShopOwner>>(`/shop-owners${buildQs(params)}`)
+}
+
+/** F7800: filter value for registrations without a campaign source (backend SIGNUP_SOURCE_DIRECT) */
+export const SIGNUP_SOURCE_DIRECT = '__direct__'
+
+/** F7800: campaign sources with registration counts, for the list filter */
+export async function getSignupSources(): Promise<SysAdminSignupSourceCount[]> {
+  return apiFetch<SysAdminSignupSourceCount[]>('/shop-owners/signup-sources')
 }
 
 export async function getShopOwner(id: number): Promise<SysAdminShopOwner> {

@@ -125,6 +125,15 @@ export interface SysAdminShopOwner {
   suspended_at?: string | null
   suspended_reason?: 'claim_reassigned' | 'admin_manual' | null
   open_claim_request_id?: number | null
+  /** F7800: campaign source at onboarding (e.g. 'rockfm'); null = direct */
+  signup_source?: string | null
+  created_at?: string
+}
+
+/** F7800: campaign source with its registration count (source null = direct) */
+export interface SysAdminSignupSourceCount {
+  source: string | null
+  count: number
 }
 
 // ─── Items (was: Products) ─────────────────────────────────────────────────────

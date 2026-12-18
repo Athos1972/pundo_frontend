@@ -13,6 +13,7 @@ import {
 } from '@/lib/system-admin-list-nav'
 import type { Neighbors } from '@/lib/system-admin-list-nav'
 import { ShopOwnerEditForm } from './ShopOwnerEditForm'
+import { SHOP_OWNER_FILTER_KEYS, cleanDay } from '@/lib/system-admin-owner-filters'
 
 const LIST_HREF = '/admin/shop-owners'
 const DETAIL_HREF = '/admin/shop-owners/{id}/edit'
@@ -24,7 +25,7 @@ interface PageProps {
 
 export default async function EditShopOwnerPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  const ctx = parseListContext((await searchParams) ?? {}, ['q', 'status'])
+  const ctx = parseListContext((await searchParams) ?? {}, [...SHOP_OWNER_FILTER_KEYS])
   const lang = await getLangServer()
   const tr = tSysAdmin(lang)
   const owner = await getShopOwner(Number(id)).catch(() => null)
@@ -39,6 +40,9 @@ export default async function EditShopOwnerPage({ params, searchParams }: PagePr
     const data = await getShopOwners({
       q: ctx.filters.q,
       status: ctx.filters.status,
+      signup_source: ctx.filters.signup_source,
+      registered_from: cleanDay(ctx.filters.registered_from),
+      registered_to: cleanDay(ctx.filters.registered_to),
       limit: win.limit,
       offset: win.offset,
     }).catch(() => null)

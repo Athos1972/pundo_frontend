@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import type { SysAdminShopOwner } from '@/types/system-admin'
 import type { SysAdminTranslations } from '@/lib/system-admin-translations'
 import { showToast } from '@/components/system-admin/Toast'
+import { formatCyprusDay } from '@/lib/system-admin-owner-filters'
 
 interface Props {
   owner: SysAdminShopOwner
@@ -73,6 +74,15 @@ export function ShopOwnerEditForm({ owner, tr, backHref = '/admin/shop-owners' }
           <div className="flex flex-col gap-0.5">
             <span className="text-xs text-gray-400 uppercase font-semibold">{tr.shop_id}</span>
             <span className="text-gray-700">{owner.shop_id}</span>
+          </div>
+          {/* F7800 Vanity-URLs & Kampagnen-Zuordnung */}
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs text-gray-400 uppercase font-semibold">{tr.owner_source}</span>
+            <span className="text-gray-700" data-testid="owner-signup-source">{owner.signup_source ?? tr.owner_source_direct}</span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs text-gray-400 uppercase font-semibold">{tr.owner_registered}</span>
+            <span className="text-gray-700">{formatCyprusDay(owner.created_at)}</span>
           </div>
         </div>
 

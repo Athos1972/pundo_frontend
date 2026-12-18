@@ -180,6 +180,7 @@ describe('shop editor: owner block', () => {
 
 describe('shop owners list', () => {
   it('offers the suspended / inactive filters and shows the claim badge', async () => {
+    asMock(api.getSignupSources).mockResolvedValue([])  // F7800: source filter options
     asMock(api.getShopOwners).mockResolvedValue(paged([
       { id: 1, email: 'a@x.cy', name: 'A', status: 'pending', shop_id: null, open_claim_request_id: 9 },
       { id: 2, email: 'b@x.cy', name: 'B', status: 'suspended', shop_id: null, suspended_at: '2026-10-18T00:00:00Z' },

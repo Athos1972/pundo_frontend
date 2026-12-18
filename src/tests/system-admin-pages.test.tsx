@@ -69,6 +69,7 @@ const bodyRows = () => screen.getAllByRole('row').slice(1)
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getLangServer).mockResolvedValue('en')
+  vi.mocked(api.getSignupSources).mockResolvedValue([])
 })
 
 // ─── Dashboard ──────────────────────────────────────────────────────────────────
@@ -278,6 +279,28 @@ describe('shop types / owners / offers / api keys lists', () => {
     expect(api.getShopOwners).toHaveBeenCalledWith({ q: 'o', status: 'approved', limit: 20, offset: 0 })
     expect(within(bodyRows()[0]).getByText('approved')).toBeTruthy()
     expect(within(bodyRows()[1]).getByText('pre_signup')).toBeTruthy()
+  })
+
+  it('shop owners: F7800 campaign source + registration period are filtered, listed and offered as options', async () => {
+    vi.mocked(api.getSignupSources).mockResolvedValue([{ source: null, count: 40 }, { source: 'rockfm', count: 3 }])
+    vi.mocked(api.getShopOwners).mockResolvedValue(paged([
+      { id: 7, email: 'r@b.io', name: 'Radio', status: 'pending', shop_id: 9, signup_source: 'rockfm', created_at: '2026-12-16T22:30:00Z' },
+      { id: 6, email: 'd@b.io', name: 'Direct', status: 'pending', shop_id: 8, signup_source: null, created_at: '2026-12-15T10:00:00Z' },
+    ]) as never)
+    const { default: Page } = await import(`${A}/shop-owners/page`)
+    await show(Page, sp({ signup_source: 'rockfm', registered_from: '2026-12-17', registered_to: 'kaputt' }))
+    expect(api.getShopOwners).toHaveBeenCalledWith({
+      q: undefined, status: undefined, signup_source: 'rockfm', registered_from: '2026-12-17', registered_to: undefined, limit: 20, offset: 0,
+    })
+    // source column, Cyprus calendar day (22:30 UTC = next day in Nicosia)
+    expect(within(bodyRows()[0]).getByText('rockfm')).toBeTruthy()
+    expect(within(bodyRows()[0]).getByText('2026-12-17')).toBeTruthy()
+    expect(within(bodyRows()[1]).getByText(tr.owner_source_direct)).toBeTruthy()
+    // filter options with counts, direct = sentinel value
+    expect(screen.getByRole('option', { name: 'rockfm (3)' })).toHaveAttribute('value', 'rockfm')
+    expect(screen.getByRole('option', { name: `${tr.owner_source_direct} (40)` })).toHaveAttribute('value', api.SIGNUP_SOURCE_DIRECT)
+    // edit links carry the filters for prev/next
+    expect(screen.getAllByRole('link').some((a) => a.getAttribute('href')?.includes('signup_source=rockfm&registered_from=2026-12-17'))).toBe(true)
   })
 
   it('shop owners: empty state on failure', async () => {
@@ -503,6 +526,18 @@ describe('edit pages: 404 when the record cannot be loaded, otherwise hand the r
     expect(screen.getByText(tr.owner_back_to_list).closest('a')).toHaveAttribute('href', '/admin/shop-owners?page=2&status=pending')
     expect(screen.getByTestId('owner-nav-position')).toHaveTextContent('22 of 30')
     expect(stubProps('ShopOwnerEditForm').backHref).toBe('/admin/shop-owners?page=2&status=pending')
+  })
+
+  it('shop-owner edit pages page through the same F7800 source/period filter', async () => {
+    const { default: Page } = await import(`${A}/shop-owners/[id]/edit/page`)
+    vi.mocked(api.getShopOwner).mockResolvedValue({ id: 50, name: 'N' } as never)
+    vi.mocked(api.getShopOwners).mockResolvedValue({ items: [{ id: 60 }, { id: 50 }], total: 2, limit: 3, offset: 0 } as never)
+    await show(Page, { ...par({ id: '50' }), ...sp({ pos: '1', signup_source: 'rockfm', registered_from: '2026-12-17' }) })
+    expect(api.getShopOwners).toHaveBeenCalledWith({
+      q: undefined, status: undefined, signup_source: 'rockfm', registered_from: '2026-12-17', registered_to: undefined, limit: 3, offset: 0,
+    })
+    expect(screen.getByText(tr.owner_nav_prev).closest('a')).toHaveAttribute('href', '/admin/shop-owners/60/edit?pos=0&signup_source=rockfm&registered_from=2026-12-17')
+    expect(screen.getByText(tr.owner_back_to_list).closest('a')).toHaveAttribute('href', '/admin/shop-owners?signup_source=rockfm&registered_from=2026-12-17')
   })
 
   it('shop edit sorts shop types by (localized) name for the form', async () => {

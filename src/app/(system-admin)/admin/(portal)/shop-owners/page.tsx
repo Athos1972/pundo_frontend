@@ -1,6 +1,7 @@
 import { getLangServer } from '@/lib/lang'
 import { tSysAdmin } from '@/lib/system-admin-translations'
-import { getShopOwners } from '@/lib/system-admin-api'
+import { getShopOwners, getSignupSources, SIGNUP_SOURCE_DIRECT } from '@/lib/system-admin-api'
+import { cleanDay, formatCyprusDay } from '@/lib/system-admin-owner-filters'
 import { EntityTable } from '@/components/system-admin/EntityTable'
 import type { Column } from '@/components/system-admin/EntityTable'
 import { SHOP_OWNERS_LIST_LIMIT } from '@/lib/system-admin-list-nav'
@@ -8,7 +9,14 @@ import { SHOP_OWNERS_LIST_LIMIT } from '@/lib/system-admin-list-nav'
 const LIMIT = SHOP_OWNERS_LIST_LIMIT
 
 interface PageProps {
-  searchParams: Promise<{ page?: string; q?: string; status?: string }>
+  searchParams: Promise<{
+    page?: string
+    q?: string
+    status?: string
+    signup_source?: string
+    registered_from?: string
+    registered_to?: string
+  }>
 }
 
 export default async function ShopOwnersPage({ searchParams }: PageProps) {
@@ -18,12 +26,20 @@ export default async function ShopOwnersPage({ searchParams }: PageProps) {
   const page = Math.max(1, Number(sp.page ?? 1))
   const q = sp.q ?? ''
   const status = sp.status ?? ''
+  // F7800 Vanity-URLs & Kampagnen-Zuordnung: campaign source and registration period
+  const source = sp.signup_source ?? ''
+  const from = cleanDay(sp.registered_from) ?? ''
+  const to = cleanDay(sp.registered_to) ?? ''
+  const sources = await getSignupSources().catch(() => [])
 
   let data = { items: [] as Awaited<ReturnType<typeof getShopOwners>>['items'], total: 0, limit: LIMIT, offset: 0 }
   try {
     data = await getShopOwners({
       q: q || undefined,
       status: status || undefined,
+      signup_source: source || undefined,
+      registered_from: from || undefined,
+      registered_to: to || undefined,
       limit: LIMIT,
       offset: (page - 1) * LIMIT,
     })
@@ -46,6 +62,8 @@ export default async function ShopOwnersPage({ searchParams }: PageProps) {
       },
     },
     { key: 'shop_id', label: 'Shop ID' },
+    { key: 'source_label', label: tr.owner_source },
+    { key: 'registered_day', label: tr.owner_registered },
     // F5970: applicant accounts with an open claim must be decided in the claim queue, not approved here
     { key: 'claim_badge', label: tr.nav_claims },
   ]
@@ -78,6 +96,40 @@ export default async function ShopOwnersPage({ searchParams }: PageProps) {
           <option value="suspended">{tr.owner_status_suspended}</option>
           <option value="inactive">{tr.owner_status_inactive}</option>
         </select>
+        <select
+          name="signup_source"
+          defaultValue={source}
+          aria-label={tr.owner_source}
+          className="rounded-lg border border-gray-300 px-3 py-2 text-sm
+            focus:outline-none focus:ring-2 focus:ring-slate-600"
+        >
+          <option value="">{tr.owners_all_sources}</option>
+          {sources.map((s) => (
+            <option key={s.source ?? SIGNUP_SOURCE_DIRECT} value={s.source ?? SIGNUP_SOURCE_DIRECT}>
+              {(s.source ?? tr.owner_source_direct) + ` (${s.count})`}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-center gap-1.5 text-sm text-gray-600">
+          {tr.owner_registered_from}
+          <input
+            type="date"
+            name="registered_from"
+            defaultValue={from}
+            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm
+              focus:outline-none focus:ring-2 focus:ring-slate-600"
+          />
+        </label>
+        <label className="flex items-center gap-1.5 text-sm text-gray-600">
+          {tr.owner_registered_to}
+          <input
+            type="date"
+            name="registered_to"
+            defaultValue={to}
+            className="rounded-lg border border-gray-300 px-2 py-1.5 text-sm
+              focus:outline-none focus:ring-2 focus:ring-slate-600"
+          />
+        </label>
         <button
           type="submit"
           className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-sm font-medium text-gray-700 rounded-lg"
@@ -91,6 +143,8 @@ export default async function ShopOwnersPage({ searchParams }: PageProps) {
         rows={data.items.map((o) => ({
           ...o,
           claim_badge: o.open_claim_request_id ? tr.owner_open_claim_badge.replace('{id}', String(o.open_claim_request_id)) : '',
+          source_label: o.signup_source ?? tr.owner_source_direct,
+          registered_day: formatCyprusDay(o.created_at),
         })) as unknown as Array<Record<string, unknown> & { id: number }>}
         editHref="/admin/shop-owners/{id}/edit"
         deleteLabel={tr.delete}
@@ -106,8 +160,8 @@ export default async function ShopOwnersPage({ searchParams }: PageProps) {
         limit={LIMIT}
         baseHref="/admin/shop-owners"
         searchQ={q || undefined}
-        extraParams={{ status }}
-        editContext={{ q, status }}
+        extraParams={{ status, signup_source: source, registered_from: from, registered_to: to }}
+        editContext={{ q, status, signup_source: source, registered_from: from, registered_to: to }}
       />
     </div>
   )

@@ -48,6 +48,17 @@ describe('matchVanityCampaign', () => {
   })
 })
 
+describe('proxy — Vanity-Redirect /fbg (Facebook-Gruppen)', () => {
+  it('leitet /fbg mit UTM der Facebook-Gruppen auf for-shops', () => {
+    expect(matchVanityCampaign('/FBG/')).toBe('fbg')
+    const u = target(proxy(req('/fbg', { headers: { 'accept-language': 'el' } })))
+    expect(u.pathname).toBe('/el/for-shops')
+    expect(u.searchParams.get('utm_source')).toBe('fbg')
+    expect(u.searchParams.get('utm_medium')).toBe('social')
+    expect(u.searchParams.get('utm_campaign')).toBe('fbg-2027')
+  })
+})
+
 describe('proxy — Vanity-Redirect /rockfm', () => {
   it('leitet temporär (307) mit UTM auf die Shop-Landingpage in der Accept-Language-Sprache', () => {
     const r = proxy(req('/rockfm', { headers: { 'accept-language': 'de-DE,de;q=0.9,en;q=0.8' } }))

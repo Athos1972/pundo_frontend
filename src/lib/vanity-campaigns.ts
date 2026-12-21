@@ -24,6 +24,8 @@ export interface VanityCampaign {
 
 export const VANITY_CAMPAIGNS: Readonly<Record<string, VanityCampaign>> = {
   rockfm: { target: '/for-shops', utmSource: 'rockfm', utmMedium: 'radio', utmCampaign: 'rockfm-2027' },
+  // Facebook-Gruppen (Posts in lokalen Zypern-Gruppen)
+  fbg: { target: '/for-shops', utmSource: 'fbg', utmMedium: 'social', utmCampaign: 'fbg-2027' },
 }
 
 /** Liefert das Kürzel (klein geschrieben), wenn der Pfad eine Vanity-URL ist. */

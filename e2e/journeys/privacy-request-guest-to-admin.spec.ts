@@ -10,6 +10,17 @@ function fragment(mail: { text: string | null; html: string | null }): string {
   return match[1]
 }
 
+// Die Liste ist nach Frist sortiert; auf pundo_test liegt ein neuer Fall deshalb nicht auf der ersten Seite.
+async function findCaseId(caseNumber: string): Promise<string | undefined> {
+  for (let offset = 0; ; offset += 100) {
+    const listed = await adminApi<{ items: Array<{ id: string; case_number: string }>; total: number }>(
+      'GET', `/privacy-requests?brand=pundo&right=access&limit=100&offset=${offset}`)
+    expect(listed.status).toBe(200)
+    const found = listed.json.items.find(item => item.case_number === caseNumber)
+    if (found || offset + 100 >= listed.json.total) return found?.id
+  }
+}
+
 test.describe('F6110 guest request to external export download', () => {
   test('opens the confirmation link in the browser, removes its fragment, and finds the exact case', async ({ page }) => {
     const email = e2eEmail('privacy-guest')
@@ -27,9 +38,7 @@ test.describe('F6110 guest request to external export download', () => {
     const received = await waitForMail(email)
     const caseNumber = `${received.text ?? ''}\n${received.html ?? ''}`.match(/PR-[A-Z0-9-]+/)?.[0]
     expect(caseNumber).toBeTruthy()
-    const listed = await adminApi<{ items: Array<{ id: string; case_number: string }> }>('GET', '/privacy-requests?brand=pundo&right=access')
-    expect(listed.status).toBe(200)
-    const caseId = listed.json.items.find(item => item.case_number === caseNumber)?.id
+    const caseId = await findCaseId(caseNumber!)
     expect(caseId).toBeTruthy()
     expect((await adminApi('POST', `/privacy-requests/${caseId}/generate-export`)).status).toBe(200)
     expect((await adminApi('POST', `/privacy-requests/${caseId}/release-export`)).status).toBe(200)

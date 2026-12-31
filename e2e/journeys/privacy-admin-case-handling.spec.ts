@@ -166,8 +166,15 @@ test.describe.serial('F6110 admin privacy casework', () => {
     const { context, page } = await loginThroughAdminUi(browser, editorWithPrivacy)
     try {
       await page.goto('/admin/privacy-requests')
-      await expect(page.getByRole('link', { name: customer.caseNumber })).toBeVisible()
-      await page.getByRole('link', { name: customer.caseNumber }).click()
+      // Neue Fälle haben die späteste Frist: bis zur passenden Seite blättern.
+      const caseLink = page.getByRole('link', { name: customer.caseNumber })
+      for (let pageNumber = 1; ; pageNumber++) {
+        await expect(page.locator('tbody tr').first()).toBeVisible()
+        if (await caseLink.count()) break
+        await page.getByRole('link', { name: /^(Next|Επόμενη)$/ }).click()
+        await expect(page).toHaveURL(new RegExp(`page=${pageNumber + 1}$`))
+      }
+      await caseLink.click()
       await expect(page.getByText(/customer_reviews: [1-9]/)).toBeVisible()
       await page.getByRole('button', { name: 'Preview' }).click()
       await expect(page.locator('li').filter({ hasText: 'previewed · done' })).toBeVisible()

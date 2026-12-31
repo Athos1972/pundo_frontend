@@ -54,6 +54,11 @@ describe('isShopComplete', () => {
     expect(isShopComplete(shop)).toBe(true)
   })
 
+  it('(d2) B5910-014: shop with hidden address but with products → complete', () => {
+    const shop = makeShop({ address_raw: null, location: null, address_hidden: true, product_count: 5 })
+    expect(isShopComplete(shop)).toBe(true)
+  })
+
   it('(e) empty shell (no image, no description, no products) → incomplete even with name+address', () => {
     const shop = makeShop({
       images: null,

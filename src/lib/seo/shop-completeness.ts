@@ -22,7 +22,8 @@ import type { ShopDetailResponse } from '@/types/api'
  *      `location` with numeric `lat` + `lng`. OR (not AND), because
  *      legitimate online-only shops have no address. Shops explicitly
  *      flagged `is_online_only` are exempt from C2 entirely — they
- *      legitimately have neither an address nor coordinates.
+ *      legitimately have neither an address nor coordinates. The same holds for
+ *      `address_hidden` shops (B5910-014).
  * C3 — at least one content signal: `images.length >= 1` OR a non-empty
  *      `description` OR `product_count > 0`. OR (not AND), to avoid
  *      deindexing legitimate thin-but-real shops.
@@ -38,7 +39,7 @@ export function isShopComplete(shop: ShopDetailResponse): boolean {
     typeof shop.location.lng === 'number' &&
     Number.isFinite(shop.location.lat) &&
     Number.isFinite(shop.location.lng)
-  const hasLocationSignal = hasAddress || hasLocation || shop.is_online_only === true
+  const hasLocationSignal = hasAddress || hasLocation || shop.is_online_only === true || shop.address_hidden === true
   if (!hasLocationSignal) return false
 
   const hasImage = Array.isArray(shop.images) && shop.images.length >= 1

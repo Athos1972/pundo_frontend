@@ -23338,6 +23338,11 @@
    },
    "ShopDetailResponse": {
     "properties": {
+     "address_hidden": {
+      "default": false,
+      "title": "Address Hidden",
+      "type": "boolean"
+     },
      "address_raw": {
       "anyOf": [
        {
@@ -23777,6 +23782,11 @@
    },
    "ShopListItem": {
     "properties": {
+     "address_hidden": {
+      "default": false,
+      "title": "Address Hidden",
+      "type": "boolean"
+     },
      "address_raw": {
       "anyOf": [
        {

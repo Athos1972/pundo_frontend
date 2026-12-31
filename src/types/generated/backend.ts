@@ -14034,6 +14034,11 @@ export interface components {
         };
         /** ShopDetailResponse */
         ShopDetailResponse: {
+            /**
+             * Address Hidden
+             * @default false
+             */
+            address_hidden: boolean;
             /** Address Raw */
             address_raw: string | null;
             /**
@@ -14161,6 +14166,11 @@ export interface components {
         };
         /** ShopListItem */
         ShopListItem: {
+            /**
+             * Address Hidden
+             * @default false
+             */
+            address_hidden: boolean;
             /** Address Raw */
             address_raw: string | null;
             /**

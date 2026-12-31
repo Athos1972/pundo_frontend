@@ -95,6 +95,8 @@ export interface ShopListItem {
   has_parking?: boolean | null;
   has_own_delivery?: boolean | null;
   is_online_only?: boolean;
+  /** B5910-014: no customer-facing storefront — backend withholds street, coordinates and distance. */
+  address_hidden?: boolean;
   description?: string | null;
   // Self-service attributes (F5300 / F3800 Phase 1a) — optional, present once backend deploys
   service_radius_km?: number | null;
